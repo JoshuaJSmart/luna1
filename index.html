@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Valentine Fun 🌟</title>
+<style>
+body { 
+  margin:0; padding:0; 
+  font-family:"Segoe UI",sans-serif; 
+  background:linear-gradient(180deg,#ffe6f0,#ffd6ec); 
+  text-align:center; 
+  overflow:hidden;
+}
+.container { 
+  max-width:700px; margin:auto; padding:60px 20px; 
+  font-size:1.2rem; line-height:1.6; 
+  position: relative; z-index:1001; color:#222; 
+  background: rgba(255,255,255,0.8); border-radius:15px;
+}
+h1 { font-size:2rem; margin-bottom:25px; }
+input[type=text] { 
+  width:80%; max-width:300px; padding:12px 15px; 
+  font-size:1rem; border-radius:12px; border:1px solid #ccc; margin-bottom:15px; 
+}
+button { 
+  margin:10px 5px; padding:12px 20px; border:none; border-radius:30px; 
+  cursor:pointer; font-size:1rem; transition:0.3s; background:#ff66a3; color:white; 
+}
+button:hover { transform:scale(1.05); background:#ff3385; }
+.hidden { display:none; }
+.heart { 
+  position:absolute; width:20px;height:20px; 
+  background:#ff66a3; 
+  clip-path:polygon(50% 0%,61% 15%,76% 15%,85% 25%,100% 50%,85% 75%,50% 100%,15% 75%,0% 50%,15% 25%,24% 15%,39% 15%); 
+  opacity:0.7; animation: floatUp linear infinite; 
+  pointer-events:none;
+}
+@keyframes floatUp { 0% { transform: translateY(100vh) scale(0.7) rotate(0deg);} 100% { transform: translateY(-10vh) scale(1.2) rotate(360deg); } }
+.chaos { animation: shake 0.4s infinite alternate; }
+@keyframes shake { from {transform:translateX(-3px);} to{transform:translateX(3px);} }
+.fade-in { opacity:0; transition:opacity 1s ease; }
+.show { opacity:1; }
+.confetti { position: fixed; width:8px; height:8px; top:0; animation: fall 3s linear forwards; }
+@keyframes fall { to { transform:translateY(100vh) rotate(360deg); opacity:0; } }
+#valentineContent { display:none; max-height:80vh; overflow-y:auto; padding:15px; border-radius:15px; background:rgba(255,255,255,0.95); box-shadow:0 0 20px rgba(0,0,0,0.1); }
+#envelope { margin:20px auto; width:120px; height:80px; background:#ff66a3; border-radius:10px; cursor:pointer; position:relative; transition:transform 0.5s;}
+#envelope:before { content:""; position:absolute; top:0; left:0; width:100%; height:100%; background:#ff99cc; clip-path:polygon(0 0,100% 0,50% 50%); transition:transform 0.5s; }
+#envelope.open:before { transform:rotateX(180deg); }
+#poemCard { display:none; background:white; padding:20px; margin:10px; border-radius:15px; font-size:1rem; line-height:1.6; max-height:300px; overflow-y:auto; text-align:left; }
+
+/* Hacking / initializing screens */
+#hackScreen, #accessScreen { position:fixed; top:0; left:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; flex-direction:column; color:#00ff00; font-size:1.6rem; text-align:center; background:black; opacity:0; z-index:999; }
+#matrixCanvas { position:fixed; top:0; left:0; width:100%; height:100%; background:black; z-index:998; display:none; }
+#digitalEmblem { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:120px; height:120px; opacity:0; z-index:999; }
+#laughEmoji { font-size:3rem; position:fixed; top:40%; left:50%; transform:translate(-50%,-50%); animation:bounce 0.6s infinite alternate; display:none; z-index:1000; }
+@keyframes bounce { from { transform:translate(-50%,-50%) scale(1); } to { transform:translate(-50%,-48%) scale(1.1); } }
+</style>
+</head>
+<body>
+
+<div id="heartsContainer"></div>
+
+<!-- Login Page -->
+<div class="container" id="loginPage">
+  <h1>Enter your name 🌟</h1>
+  <input type="text" id="nameInput" placeholder="Type your name here" autocomplete="off">
+  <br>
+  <button id="loginBtn">Log In</button>
+</div>
+
+<!-- Initializing -->
+<div id="hackScreen">
+  <div id="initText">Initializing</div>
+  <div id="dots"></div>
+</div>
+
+<!-- Access Granted -->
+<div id="accessScreen">ACCESS GRANTED</div>
+
+<!-- Matrix + Hacking -->
+<canvas id="matrixCanvas"></canvas>
+<svg id="digitalEmblem" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" stroke="#0f0" stroke-width="2" fill="none"/><path d="M50 15 L50 85 M15 50 L85 50" stroke="#0f0" stroke-width="2"/></svg>
+
+<div id="laughEmoji">😆</div>
+
+<!-- Valentine content -->
+<div class="container" id="valentineContent">
+<h1>Happy Valentine’s Day, <span id="valName"></span> 💗</h1>
+<p>You’re a rare friend who turns ordinary moments into something legendary.<br>Even quiet conversations feel fun, and your laughter is contagious!</p>
+
+<div id="buttons">
+<button onclick="sweetMode()">Silly & Sweet 💞</button>
+<button onclick="chaosMode()">Chaos Mode 🚨</button>
+<button onclick="confettiBurst()">Confetti 🎉</button>
+<button onclick="secretMessage()">Secret Message 🔒</button>
+</div>
+
+<div id="response" class="fade-in"></div>
+<div id="envelope"></div>
+<div id="poemCard"></div>
+</div>
+
+<script>
+// Globals
+let playerName="Luna"; 
+let autoScroll=null;
+
+// Floating hearts
+for(let i=0;i<25;i++){const heart=document.createElement("div");heart.className="heart";heart.style.left=Math.random()*100+"vw";heart.style.animationDuration=(5+Math.random()*5)+"s";heart.style.opacity=0.5+Math.random()*0.5;document.body.appendChild(heart);}
+
+// Login
+document.addEventListener("DOMContentLoaded",()=>{
+  const loginBtn=document.getElementById("loginBtn");
+  const nameInput=document.getElementById("nameInput");
+  loginBtn.addEventListener("click",tryLogin);
+  nameInput.addEventListener("keyup",(e)=>{if(e.key==="Enter") tryLogin();});
+});
+
+function tryLogin(){
+  const nameInput=document.getElementById("nameInput");
+  let input=nameInput.value.trim();
+  if(!input){ alert("Please type your name!"); return; }
+  if(input.toLowerCase()!==playerName.toLowerCase()){ alert("Your name isn’t stored here 😅 Try again."); nameInput.value=""; nameInput.focus(); return; }
+  document.getElementById("valName").innerText=playerName;
+  document.getElementById("loginPage").style.display="none";
+  startInitializing();
+}
+
+// Initializing sequence
+function startInitializing(){
+  const hackScreen=document.getElementById("hackScreen");
+  const initText=document.getElementById("initText");
+  const dots=document.getElementById("dots");
+  hackScreen.style.opacity=1;
+  let count=0;
+  let dotCount=0;
+  let dotInterval=setInterval(()=>{
+    dots.innerText='.'.repeat(dotCount%4);
+    dotCount++;
+  },300);
+  let cycleInterval=setInterval(()=>{
+    count++;
+    if(count>=3){ clearInterval(dotInterval); clearInterval(cycleInterval); hackScreen.style.opacity=0; showAccessGranted(); }
+  },1000);
+}
+
+// Access Granted
+function showAccessGranted(){
+  const access=document.getElementById("accessScreen");
+  access.style.opacity=1;
+  setTimeout(()=>{ access.style.opacity=0; showBlankHacking(); },1500);
+}
+
+// Blank + Hacking prank
+function showBlankHacking(){
+  const matrixCanvas=document.getElementById("matrixCanvas");
+  matrixCanvas.style.display='block';
+  const ctx=matrixCanvas.getContext('2d');
+  matrixCanvas.width=window.innerWidth; matrixCanvas.height=window.innerHeight;
+  const letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"; const fontSize=16; const columns=Math.floor(matrixCanvas.width/fontSize);
+  const drops=[]; for(let x=0;x<columns;x++) drops[x]=Math.random()*matrixCanvas.height;
+  let matrixInterval=setInterval(()=>{
+    ctx.fillStyle="rgba(0,0,0,0.05)"; ctx.fillRect(0,0,matrixCanvas.width,matrixCanvas.height);
+    ctx.fillStyle="#0f0"; ctx.font=fontSize+"px monospace";
+    for(let i=0;i<columns;i++){ const text=letters.charAt(Math.floor(Math.random()*letters.length)); ctx.fillText(text,i*fontSize,drops[i]*fontSize); drops[i]+=1; if(drops[i]*fontSize>matrixCanvas.height)drops[i]=0;}
+  },50);
+  setTimeout(()=>{ clearInterval(matrixInterval); matrixCanvas.style.display='none'; showHackerText(); },3000);
+}
+
+function showHackerText(){
+  const hackerScreen=document.getElementById("hackScreen");
+  const hackerText=document.getElementById("initText");
+  hackerScreen.style.opacity=1;
+  hackerText.innerText="You've been hacked by CipherRay99";
+  setTimeout(()=>{ hackerScreen.style.opacity=0; showLaughEmoji(); },2000);
+}
+
+// Laugh emoji + Valentine
+function showLaughEmoji(){
+  const laugh=document.getElementById("laughEmoji");
+  laugh.style.display="block";
+  setTimeout(()=>{
+    laugh.style.display="none";
+    const valContent=document.getElementById("valentineContent");
+    valContent.style.display="block";
+    autoScroll=setInterval(()=>{ valContent.scrollBy(0,0.4); },50);
+
+    // Envelope click
+    const envelope=document.getElementById("envelope");
+    const poem=document.getElementById("poemCard");
+    envelope.addEventListener("click",()=>{
+      envelope.classList.add("open");
+      setTimeout(()=>{ showPoem(poem); },600);
+    });
+  },1500);
+}
+
+// Show poem gradually
+function showPoem(poem){
+  poem.style.display="block";
+  const lines=[
+    "From the day we met in class, though we barely talked,",
+    "Your messages and jokes always brighten my day.",
+    "Friendship with you feels effortless, soft, and chaotic in the best way.",
+    "Random giggles, quirky texts, and all your little dances…",
+    "I’m just happy we’re friends, Luna 💗"
+  ];
+  poem.innerHTML="";
+  let index=0;
+  function typeLine(){
+    if(index>=lines.length) return;
+    let line=lines[index];
+    let charIndex=0;
+    let lineElement=document.createElement("p");
+    poem.appendChild(lineElement);
+    let interval=setInterval(()=>{
+      if(charIndex>=line.length){ clearInterval(interval); index++; setTimeout(typeLine,200); return; }
+      lineElement.textContent+=line[charIndex];
+      charIndex++;
+    },20);
+  }
+  typeLine();
+}
+
+// Button effects
+function sweetMode(){ const response=document.getElementById("response"); response.classList.remove("chaos"); response.innerText="💗 Silly & Sweet hidden message: You're appreciated and make life brighter!"; response.classList.add("show"); }
+function chaosMode(){ const response=document.getElementById("response"); response.classList.add("chaos"); response.innerText="🚨 Chaos hidden message: Bestie energy maxed! Random giggles incoming!"; response.classList.add("show"); }
+function confettiBurst(){ for(let i=0;i<35;i++){ const c=document.createElement("div"); c.className="confetti"; c.style.left=Math.random()*100+"vw"; c.style.background=["#ff66a3","#ff99cc","#ffd6ec"][Math.floor(Math.random()*3)]; c.style.animationDuration=(2+Math.random()*2)+"s"; document.body.appendChild(c); setTimeout(()=>{c.remove()},3000);} }
+function secretMessage(){ alert("💌 Hidden message unlocked! Remember, friendship is the best gift ❤️"); }
+</script>
+</body>
+</html>
